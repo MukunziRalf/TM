@@ -1,0 +1,6 @@
+{
+  "name": "KeyPulse",
+  "description": "Futuristic precision typing studio with adaptive mistake drills, real-time WPM telemetry, synthesized mechanical soundscapes, analytics charts, streaks, badges, and competitive multiplayer leaderboards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

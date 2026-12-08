@@ -1,0 +1,112 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root,
+[data-theme="cyan"] {
+  --bg-canvas: #06080e;
+  --bg-surface: #0b101b;
+  --bg-elevated: #111827;
+  --border-subtle: rgba(148, 163, 184, 0.14);
+  --accent: #00e5ff;
+  --accent-secondary: #38bdf8;
+  --accent-soft: rgba(0, 229, 255, 0.12);
+  --accent-glow: rgba(0, 229, 255, 0.24);
+  --accent-contrast: #031318;
+}
+
+[data-theme="amber"] {
+  --bg-canvas: #08070a;
+  --bg-surface: #110f15;
+  --bg-elevated: #1a1721;
+  --border-subtle: rgba(251, 191, 36, 0.16);
+  --accent: #ffb020;
+  --accent-secondary: #fb923c;
+  --accent-soft: rgba(255, 176, 32, 0.12);
+  --accent-glow: rgba(255, 176, 32, 0.24);
+  --accent-contrast: #1a0f00;
+}
+
+[data-theme="emerald"] {
+  --bg-canvas: #050a08;
+  --bg-surface: #09130f;
+  --bg-elevated: #101f19;
+  --border-subtle: rgba(52, 211, 153, 0.15);
+  --accent: #00f59b;
+  --accent-secondary: #2dd4bf;
+  --accent-soft: rgba(0, 245, 155, 0.12);
+  --accent-glow: rgba(0, 245, 155, 0.24);
+  --accent-contrast: #021810;
+}
+
+[data-theme="violet"] {
+  --bg-canvas: #07060d;
+  --bg-surface: #0e0c1a;
+  --bg-elevated: #171429;
+  --border-subtle: rgba(192, 132, 252, 0.16);
+  --accent: #c084fc;
+  --accent-secondary: #f472b6;
+  --accent-soft: rgba(192, 132, 252, 0.13);
+  --accent-glow: rgba(192, 132, 252, 0.26);
+  --accent-contrast: #150726;
+}
+
+@layer base {
+  html {
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    background-color: var(--bg-canvas);
+    color: #f1f5f9;
+    color-scheme: dark;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: 'Outfit', system-ui, sans-serif;
+    text-wrap: balance;
+  }
+
+  code, pre, .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.neon-grid-bg {
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(circle at 50% 0%, var(--accent-soft), transparent 55%),
+    linear-gradient(to right, rgba(148, 163, 184, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 48px 48px, 48px 48px;
+}
+
+.neon-ring {
+  box-shadow: 0 0 0 1px var(--accent), 0 0 22px -6px var(--accent-glow);
+}
+
+.surface-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+@keyframes caretBlink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0.25; }
+}
+
+.caret-pulse {
+  animation: caretBlink 1s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caret-pulse {
+    animation: none;
+  }
+}

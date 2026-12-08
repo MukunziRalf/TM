@@ -1,0 +1,216 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared hardened primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTheme(themeId) {
+      return themeId in ['cyan', 'amber', 'emerald', 'violet'];
+    }
+
+    function isValidSoundProfile(profileId) {
+      return profileId in ['thock', 'cherry-blue', 'typewriter', 'cyber-synth', 'silent'];
+    }
+
+    function isValidSessionMode(mode) {
+      return mode in ['timed-15', 'timed-30', 'timed-60', 'words-25', 'words-50', 'adaptive-drill'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'photoURL', 'email',
+        'currentStreak', 'longestStreak', 'lastPracticeDate',
+        'totalSessions', 'totalWordsTyped', 'bestWpm', 'avgAccuracy',
+        'unlockedBadges', 'keyStats', 'themeId', 'soundProfileId',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'displayName', 'photoURL', 'email',
+        'currentStreak', 'longestStreak', 'lastPracticeDate',
+        'totalSessions', 'totalWordsTyped', 'bestWpm', 'avgAccuracy',
+        'unlockedBadges', 'keyStats', 'themeId', 'soundProfileId',
+        'createdAt', 'updatedAt'
+      ])
+      && data.uid is string && data.uid == userId && data.uid == request.auth.uid && data.uid.size() <= 128
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40
+      && data.photoURL is string && data.photoURL.size() <= 500
+      && data.email is string && data.email.size() <= 120
+      && data.currentStreak is int && data.currentStreak >= 0 && data.currentStreak <= 10000
+      && data.longestStreak is int && data.longestStreak >= 0 && data.longestStreak <= 10000
+      && data.lastPracticeDate is string && data.lastPracticeDate.size() <= 10 && data.lastPracticeDate.matches('^(\\d{4}-\\d{2}-\\d{2})?$')
+      && data.totalSessions is int && data.totalSessions >= 0 && data.totalSessions <= 1000000
+      && data.totalWordsTyped is int && data.totalWordsTyped >= 0 && data.totalWordsTyped <= 100000000
+      && (data.bestWpm is int || data.bestWpm is float) && data.bestWpm >= 0 && data.bestWpm <= 400
+      && (data.avgAccuracy is int || data.avgAccuracy is float) && data.avgAccuracy >= 0 && data.avgAccuracy <= 100
+      && data.unlockedBadges is list && data.unlockedBadges.size() <= 30
+      && (data.unlockedBadges.size() == 0 || (data.unlockedBadges[0] is string && data.unlockedBadges[0].size() <= 40))
+      && data.keyStats is map && data.keyStats.size() <= 80
+      && data.themeId is string && data.themeId.size() <= 20 && isValidTheme(data.themeId)
+      && data.soundProfileId is string && data.soundProfileId.size() <= 30 && isValidSoundProfile(data.soundProfileId)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidTypingSession(data, userId) {
+      return data.keys().hasAll([
+        'userId', 'mode', 'wpm', 'rawWpm', 'accuracy',
+        'durationSec', 'charsTyped', 'correctChars', 'errorCount',
+        'errorKeys', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'userId', 'mode', 'wpm', 'rawWpm', 'accuracy',
+        'durationSec', 'charsTyped', 'correctChars', 'errorCount',
+        'errorKeys', 'createdAt'
+      ])
+      && data.userId is string && data.userId == userId && data.userId == request.auth.uid && data.userId.size() <= 128
+      && data.mode is string && data.mode.size() <= 30 && isValidSessionMode(data.mode)
+      && (data.wpm is int || data.wpm is float) && data.wpm >= 0 && data.wpm <= 400
+      && (data.rawWpm is int || data.rawWpm is float) && data.rawWpm >= 0 && data.rawWpm <= 500
+      && (data.accuracy is int || data.accuracy is float) && data.accuracy >= 0 && data.accuracy <= 100
+      && (data.durationSec is int || data.durationSec is float) && data.durationSec >= 1 && data.durationSec <= 3600
+      && data.charsTyped is int && data.charsTyped >= 1 && data.charsTyped <= 50000
+      && data.correctChars is int && data.correctChars >= 0 && data.correctChars <= 50000
+      && data.errorCount is int && data.errorCount >= 0 && data.errorCount <= 50000
+      && data.errorKeys is map && data.errorKeys.size() <= 60
+      && data.createdAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'photoURL',
+        'bestWpm', 'bestAccuracy', 'sprint30Wpm', 'sprint60Wpm', 'drillWpm',
+        'currentStreak', 'badgeCount', 'totalSessions',
+        'isPublic', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'displayName', 'photoURL',
+        'bestWpm', 'bestAccuracy', 'sprint30Wpm', 'sprint60Wpm', 'drillWpm',
+        'currentStreak', 'badgeCount', 'totalSessions',
+        'isPublic', 'createdAt', 'updatedAt'
+      ])
+      && data.uid is string && data.uid == userId && data.uid == request.auth.uid && data.uid.size() <= 128
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40
+      && data.photoURL is string && data.photoURL.size() <= 500
+      && (data.bestWpm is int || data.bestWpm is float) && data.bestWpm >= 0 && data.bestWpm <= 400
+      && (data.bestAccuracy is int || data.bestAccuracy is float) && data.bestAccuracy >= 0 && data.bestAccuracy <= 100
+      && (data.sprint30Wpm is int || data.sprint30Wpm is float) && data.sprint30Wpm >= 0 && data.sprint30Wpm <= 400
+      && (data.sprint60Wpm is int || data.sprint60Wpm is float) && data.sprint60Wpm >= 0 && data.sprint60Wpm <= 400
+      && (data.drillWpm is int || data.drillWpm is float) && data.drillWpm >= 0 && data.drillWpm <= 400
+      && data.currentStreak is int && data.currentStreak >= 0 && data.currentStreak <= 10000
+      && data.badgeCount is int && data.badgeCount >= 0 && data.badgeCount <= 30
+      && data.totalSessions is int && data.totalSessions >= 0 && data.totalSessions <= 1000000
+      && data.isPublic is bool && data.isPublic == true
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // Owner-only user profile (contains PII like email)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if isSignedIn() && existing().uid == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Record practice session stats, streak, badges, keyStats
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'photoURL', 'currentStreak', 'longestStreak',
+            'lastPracticeDate', 'totalSessions', 'totalWordsTyped',
+            'bestWpm', 'avgAccuracy', 'unlockedBadges', 'keyStats', 'updatedAt'
+          ])
+          ||
+          // Action: Update theme or sound preferences
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'themeId', 'soundProfileId', 'updatedAt'
+          ])
+        );
+
+      allow delete: if false;
+
+      // Owner-only session history subcollection
+      match /sessions/{sessionId} {
+        allow get: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().createdAt is timestamp;
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(sessionId)
+          && isOwner(userId)
+          && isValidTypingSession(incoming(), userId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+
+    // Public competitive leaderboard (zero PII)
+    match /leaderboard/{userId} {
+      allow get: if isValidId(userId) && existing().isPublic == true;
+      allow list: if existing().bestWpm >= 0;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'photoURL', 'bestWpm', 'bestAccuracy',
+          'sprint30Wpm', 'sprint60Wpm', 'drillWpm',
+          'currentStreak', 'badgeCount', 'totalSessions', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+  }
+}

@@ -1,0 +1,241 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user profile, streak state, badge unlocks, preferences, and per-key accuracy telemetry.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "currentStreak": {
+          "type": "integer"
+        },
+        "longestStreak": {
+          "type": "integer"
+        },
+        "lastPracticeDate": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "totalSessions": {
+          "type": "integer"
+        },
+        "totalWordsTyped": {
+          "type": "integer"
+        },
+        "bestWpm": {
+          "type": "number"
+        },
+        "avgAccuracy": {
+          "type": "number"
+        },
+        "unlockedBadges": {
+          "type": "array",
+          "description": "List of unlocked badge IDs (max 30)."
+        },
+        "keyStats": {
+          "type": "object",
+          "description": "Map of normalized key label to { hits, misses } counters (max 80 keys)."
+        },
+        "themeId": {
+          "type": "string",
+          "enum": ["cyan", "amber", "emerald", "violet"],
+          "maxLength": 20
+        },
+        "soundProfileId": {
+          "type": "string",
+          "enum": ["thock", "cherry-blue", "typewriter", "cyber-synth", "silent"],
+          "maxLength": 30
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "photoURL",
+        "email",
+        "currentStreak",
+        "longestStreak",
+        "lastPracticeDate",
+        "totalSessions",
+        "totalWordsTyped",
+        "bestWpm",
+        "avgAccuracy",
+        "unlockedBadges",
+        "keyStats",
+        "themeId",
+        "soundProfileId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TypingSession": {
+      "title": "TypingSession",
+      "description": "Individual typing practice or adaptive drill session record.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["timed-15", "timed-30", "timed-60", "words-25", "words-50", "adaptive-drill"],
+          "maxLength": 30
+        },
+        "wpm": {
+          "type": "number"
+        },
+        "rawWpm": {
+          "type": "number"
+        },
+        "accuracy": {
+          "type": "number"
+        },
+        "durationSec": {
+          "type": "number"
+        },
+        "charsTyped": {
+          "type": "integer"
+        },
+        "correctChars": {
+          "type": "integer"
+        },
+        "errorCount": {
+          "type": "integer"
+        },
+        "errorKeys": {
+          "type": "object",
+          "description": "Map of mistyped character to error count for this session (max 60 keys)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "mode",
+        "wpm",
+        "rawWpm",
+        "accuracy",
+        "durationSec",
+        "charsTyped",
+        "correctChars",
+        "errorCount",
+        "errorKeys",
+        "createdAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public competitive leaderboard profile without PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "bestWpm": {
+          "type": "number"
+        },
+        "bestAccuracy": {
+          "type": "number"
+        },
+        "sprint30Wpm": {
+          "type": "number"
+        },
+        "sprint60Wpm": {
+          "type": "number"
+        },
+        "drillWpm": {
+          "type": "number"
+        },
+        "currentStreak": {
+          "type": "integer"
+        },
+        "badgeCount": {
+          "type": "integer"
+        },
+        "totalSessions": {
+          "type": "integer"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "photoURL",
+        "bestWpm",
+        "bestAccuracy",
+        "sprint30Wpm",
+        "sprint60Wpm",
+        "drillWpm",
+        "currentStreak",
+        "badgeCount",
+        "totalSessions",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile containing PII, streaks, badges, and keystroke accuracy aggregates."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/TypingSession" },
+      "description": "Owner-only historical typing sessions for progress analytics and adaptive drill generation."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public competitive leaderboard entries keyed by user ID with zero PII."
+    }
+  }
+}
